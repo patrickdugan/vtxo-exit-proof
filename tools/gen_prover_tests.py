@@ -56,7 +56,8 @@ w("use shinigami_engine::hash_cache::HashCacheImpl;")
 w("use shinigami_engine::transaction::{EngineInternalTransactionTrait, UTXO};")
 w("use shinigami_utils::bytecode::hex_to_bytecode;")
 w("use crate::{")
-w("    Error, ExitChain, ExitTransaction, Output, Statement, consensus_flags, verify_exit_chain,")
+w("    Error, ExitChain, ExitTransaction, Output, Statement, check_size, consensus_flags,")
+w("    verify_exit_chain,")
 w("};")
 w("")
 w("// Runs Bitcoin script validation alone on the first transaction of a chain, without the")
@@ -209,6 +210,18 @@ def second_input(tx):
 
 variant("two_inputs", "Exit transactions have exactly one input.", "Error::INPUT_COUNT",
         lambda c: mutate_tx(c, 0, second_input), source=by_name["board"])
+variant("null_anchor", "The null outpoint is what a coinbase input references; it is not an output.",
+        "Error::NULL_PREVOUT", lambda c: c["anchor"].update(txid="00" * 32, vout=0xFFFFFFFF),
+        source=by_name["board"])
+
+w("// A transaction's serialization without witness may be at most a quarter of the block weight.")
+w("#[test]")
+w("fn test_check_size() {")
+w("    assert!(check_size(0).is_ok());")
+w("    assert!(check_size(1000000).is_ok());")
+w("    assert_eq!(check_size(1000001).unwrap_err(), Error::OVERSIZE);")
+w("}")
+w("")
 
 # ---- validly signed transactions that break one rule each ----
 for c in adversarial:

@@ -1,2 +1,4 @@
 target/
 __pycache__/
+# Proofs are about 15 MB each; regenerate them with scripts/prove.sh.
+proofs/

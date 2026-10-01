@@ -27,7 +27,9 @@ The proof establishes that there are transactions T1 … Tn such that:
    the 21 million bitcoin range;
 4. no transaction has to wait: an absolute lock time is only allowed on a final input, and a
    BIP-68 relative lock time must be zero or disabled;
-5. the VTXO is the stated output of Tn, with the txid computed inside the program from the
+5. each transaction passes Bitcoin's standalone checks: it does not spend the null outpoint,
+   and its size without witness data, times four, fits in a block;
+6. the VTXO is the stated output of Tn, with the txid computed inside the program from the
    transaction that was validated.
 
 Script validation is done by [Shinigami](https://github.com/starkware-bitcoin/shinigami), a
@@ -59,7 +61,7 @@ Two more caveats about the proof system itself:
 | Part | What it does |
 | --- | --- |
 | `exporter/` (Rust) | Turns a bark `Vtxo` and its anchor transaction into the signed exit transactions, using `ark-lib` 0.7.1. It runs bark's own validation first and checks every link. |
-| `prover/` (Cairo) | `verify_exit_chain` applies the five rules above and returns the statement. `main` is the executable that gets proven. |
+| `prover/` (Cairo) | `verify_exit_chain` applies the rules above and returns the statement. `main` is the executable that gets proven. |
 | `tools/` | Test generators, a reader for a proof's public claim, and a tampering check. |
 | `vectors/` | bark's six VTXO test vectors as exit chains, eleven validly signed rule-breaking cases, and the Cairo argument files for each. |
 
@@ -80,12 +82,13 @@ swap.
 
 | Chain | Transactions | Cairo steps | Prove | Verify | Proof size |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `board` | 1 key path | 794,231 | 69 s | 0.33 s | 15.3 MB |
-| `round1` | 2 key path, 1 script path | 3,422,981 | 113 s | 0.27 s | 15.3 MB |
-| `arkoor3` | 4 key path, 1 script path | 5,010,853 | 138 s | 0.31 s | 15.2 MB |
+| `board` | 1 key path | 794,246 | 70 s | 0.3 s | 15.2 MB |
+| `round1` | 2 key path, 1 script path | 3,423,026 | 118 s | 0.3 s | 15.0 MB |
+| `arkoor3` | 4 key path, 1 script path | 5,010,928 | 140 s | 0.3 s | 15.0 MB |
 
-The prover filled the 15.5 GB of RAM in every run and was killed without swap, so I do not have
-a clean memory figure. Most steps go to SHA-256, not to the curve arithmetic.
+Verification took 0.27 to 0.33 s in all runs but one, which took 1.7 s. The prover filled the
+15.5 GB of RAM in every run and was killed without swap, so I do not have a clean memory
+figure. Most steps go to SHA-256, not to the curve arithmetic.
 
 ## Checking a proof
 
@@ -97,7 +100,7 @@ cd prover
 scarb verify --proof-file proof.json
 python3 ../tools/read_proof.py proof.json \
     --bootloader 78b9adc9d8cee5a3e4836919c2377d8dd3529bcd2265415f3868996b60e94812 \
-    --program-hash 0x2c3d354ffba21e106d79d2a3360e7b6b4a21c76c7d1b380faf4cb42d3bff54f \
+    --program-hash 0x15f8c30a8befb8ef7c14ee8945af13645139ab7ee7a128e2826e11a196ef37b \
     --chain chain.json
 ```
 
@@ -124,7 +127,7 @@ vtxo-exit-proof/
 
 ```bash
 scripts/regenerate.sh              # export vectors, regenerate tests and argument files
-(cd prover && scarb test)          # 31 tests
+(cd prover && scarb test)          # 33 tests
 scripts/prove.sh board             # prove, verify, and check the claim
 ```
 
@@ -134,10 +137,13 @@ scripts/prove.sh board             # prove, verify, and check the claim
   compared against the Starknet syscall implementation on the same inputs; the BIP-340 vectors;
   the BIP-341 wallet test vectors (script trees, control blocks, and all seven key-path spends
   through the engine); and bark's exit chains with thirteen tampered variants.
-- **Prover**, 31 tests: the six bark chains must produce the expected statement; fourteen
-  tampered chains must fail with a specific error; and eleven validly signed transactions test
-  the rules outside script validation. One of them outputs more than its input: script
-  validation alone accepts it and rule 3 rejects it.
+- **Prover**, 33 tests: the six bark chains must produce the expected statement; fifteen
+  tampered chains must fail with a specific error; eleven validly signed transactions test the
+  rules outside script validation; and one test covers the size limit. One of the signed
+  transactions outputs more than its input: script validation alone accepts it and rule 3
+  rejects it.
+- **Proofs**: the three chains in the table were proven and verified, their claims read back
+  and matched, and `tools/tamper_proof.py` rejected 15 of 15 changes.
 
 ## Status and limits
 
@@ -147,6 +153,8 @@ scripts/prove.sh board             # prove, verify, and check the claim
 - The fork is not a complete Taproot validator: `OP_CHECKSIGADD` is not dispatched and the code
   separator position is a byte offset instead of an opcode count. bark's exit chains use neither.
 - A chain that needs a timelock to pass is rejected, not proven with a condition attached.
+- Block-level limits are not checked beyond the size rule. A transaction whose outputs carry
+  more signature operations than a block allows would pass.
 - The statement reveals the anchor and the VTXO outpoints.
 
 ## License

@@ -26,9 +26,16 @@ const SEQUENCE_FINAL: u32 = 0xffffffff;
 const SEQUENCE_LOCKTIME_DISABLE_FLAG: u32 = 0x80000000;
 // BIP-68: the low 16 bits of nSequence hold the relative lock time.
 const SEQUENCE_LOCKTIME_RANGE: u32 = 0x10000;
+// The output index of the null outpoint, which only a coinbase input may reference.
+const NULL_VOUT: u32 = 0xffffffff;
+// A transaction's serialization without witness data, weighted by four, must fit in a block.
+const MAX_BLOCK_WEIGHT: u32 = 4000000;
+const WITNESS_SCALE_FACTOR: u32 = 4;
 
 pub mod Error {
     pub const EMPTY_CHAIN: felt252 = 'Exit chain has no transactions';
+    pub const NULL_PREVOUT: felt252 = 'Input spends the null outpoint';
+    pub const OVERSIZE: felt252 = 'Transaction is too large';
     pub const INVALID_AMOUNT: felt252 = 'Amount out of range';
     pub const INPUT_COUNT: felt252 = 'Transaction must have one input';
     pub const BROKEN_LINK: felt252 = 'Input does not spend chain';
@@ -90,9 +97,22 @@ fn check_amount(amount: u64) -> Result<(), felt252> {
     Result::Ok(())
 }
 
+// Bitcoin's size rule for a single transaction, given the size of its serialization without
+// witness data.
+fn check_size(stripped_size: u32) -> Result<(), felt252> {
+    if stripped_size > MAX_BLOCK_WEIGHT / WITNESS_SCALE_FACTOR {
+        return Result::Err(Error::OVERSIZE);
+    }
+    Result::Ok(())
+}
+
 // Checks the parts of transaction validity that script validation does not cover, for a
 // transaction whose single input spends `prevout`.
 fn check_transaction(transaction: @EngineTransaction, prevout: @Output) -> Result<(), felt252> {
+    // Only a coinbase input references the null outpoint, and a coinbase spends nothing.
+    if *prevout.txid == 0 && *prevout.vout == NULL_VOUT {
+        return Result::Err(Error::NULL_PREVOUT);
+    }
     if transaction.transaction_inputs.len() != 1 {
         return Result::Err(Error::INPUT_COUNT);
     }
@@ -167,6 +187,13 @@ pub fn verify_exit_chain(chain: ExitChain) -> Result<Statement, felt252> {
             error = e;
             break;
         }
+        // The transaction as it is hashed for its id: re-serialized from what was parsed,
+        // without the witness.
+        let stripped = transaction.clone().serialize_no_witness();
+        if let Result::Err(e) = check_size(stripped.len()) {
+            error = e;
+            break;
+        }
 
         // Bitcoin script validation of the input against the output it spends.
         let hash_cache = HashCacheImpl::new(@transaction);
@@ -193,7 +220,7 @@ pub fn verify_exit_chain(chain: ExitChain) -> Result<Statement, felt252> {
             Output {
                 // The transaction id is computed here from the transaction that was just
                 // validated, so the next transaction can only link to exactly that one.
-                txid: double_sha256(@transaction.clone().serialize_no_witness()),
+                txid: double_sha256(@stripped),
                 vout: output_index,
                 amount: (*output.value).try_into().unwrap(),
                 script_pubkey: output.publickey_script.clone(),

@@ -7,7 +7,8 @@ use shinigami_engine::hash_cache::HashCacheImpl;
 use shinigami_engine::transaction::{EngineInternalTransactionTrait, UTXO};
 use shinigami_utils::bytecode::hex_to_bytecode;
 use crate::{
-    Error, ExitChain, ExitTransaction, Output, Statement, consensus_flags, verify_exit_chain,
+    Error, ExitChain, ExitTransaction, Output, Statement, check_size, consensus_flags,
+    verify_exit_chain,
 };
 
 // Runs Bitcoin script validation alone on the first transaction of a chain, without the
@@ -610,6 +611,35 @@ fn two_inputs_chain() -> ExitChain {
 #[test]
 fn test_two_inputs() {
     assert_eq!(verify_exit_chain(two_inputs_chain()).unwrap_err(), Error::INPUT_COUNT);
+}
+
+fn null_anchor_chain() -> ExitChain {
+    ExitChain {
+        anchor:
+            output(
+                0x0000000000000000000000000000000000000000000000000000000000000000,
+                4294967295,
+                10330,
+                "0x5120652675904a84ea02e24b57b3d547203d2ce71526113d35bf4d02e0b4efbe9a2d",
+            ),
+        transactions: array![
+            transaction("0x030000000001015111d0df3738fe77c8f05b0f71292ae6ae5eddf911f8d2bb4dbde598fcbe768f000000000000000000021027000000000000225120e2b1152658195dae2fb792bdf7adb276e1c21f06b33588b9bd8429591bb964ea4a010000000000000451024e7301409c9c63d9c0f739011368e00c2441d85816c01d637da8d57ac343c95982dd3604d8bf847bcf8a2aac44483d7ea01ec9a99f7720d0694cb3cdd3cbcca97504adaf00000000", 0),
+        ],
+    }
+}
+
+// The null outpoint is what a coinbase input references; it is not an output.
+#[test]
+fn test_null_anchor() {
+    assert_eq!(verify_exit_chain(null_anchor_chain()).unwrap_err(), Error::NULL_PREVOUT);
+}
+
+// A transaction's serialization without witness may be at most a quarter of the block weight.
+#[test]
+fn test_check_size() {
+    assert!(check_size(0).is_ok());
+    assert!(check_size(1000000).is_ok());
+    assert_eq!(check_size(1000001).unwrap_err(), Error::OVERSIZE);
 }
 
 fn signed_inflation_chain() -> ExitChain {
