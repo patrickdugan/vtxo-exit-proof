@@ -1,0 +1,21 @@
+[package]
+name = "vtxo-exit-export"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Exports the exit transaction chain of a bark VTXO for validation outside bark"
+publish = false
+
+[features]
+# Enables the binary that dumps bark's own VTXO test vectors.
+bark-vectors = [ "ark-lib/test-util" ]
+
+[dependencies]
+ark-lib = "0.7.1"
+serde = { version = "1", features = [ "derive" ] }
+serde_json = "1"
+thiserror = "2"
+
+[[bin]]
+name = "export-bark-vectors"
+required-features = [ "bark-vectors" ]

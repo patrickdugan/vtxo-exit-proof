@@ -1,0 +1,189 @@
+[
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "The output is one satoshi more than the input. Script validation accepts it.",
+    "expect": "INFLATION",
+    "name": "signed_inflation",
+    "transactions": [
+      {
+        "hex": "0300000000010122222222222222222222222222222222222222222222222222222222222222220100000000000000000111270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140030ae3fd19e7b9269d971b4f6b913fbec54ea05212aabbedadaddaebea2df402867cfe56924ac3ee36c5ad327a8c6ee22a349445f1e67353576433e4a9afc14400000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "Outputs below the input amount are allowed: the difference is a miner fee.",
+    "expect": "ok",
+    "name": "signed_fee_paying",
+    "transactions": [
+      {
+        "hex": "03000000000101222222222222222222222222222222222222222222222222222222222222222201000000000000000001ac260000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c3601405278591597c61aafb3c99dc483b79b376cbd684aba035fd1b5afeb16dd43ede8ca817f5859971ad03a7236b5c471fb6029e34bcbe7738b0b47a398280b05b59000000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 2100000000000000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "An output above 21 million bitcoin.",
+    "expect": "INVALID_AMOUNT",
+    "name": "signed_output_above_max_money",
+    "transactions": [
+      {
+        "hex": "030000000001012222222222222222222222222222222222222222222222222222222222222222010000000000000000010140075af07507002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140b884a8f1ca866a70c93a53a2d1d64f4bd86e44e8cb89a042d04902f16b1655d067e6bef34609d9546bb48fed135bbdbe5294bb5ac09f3e37d7986095237dd06600000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 2100000000000001,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "An anchor amount above 21 million bitcoin.",
+    "expect": "INVALID_AMOUNT",
+    "name": "signed_anchor_above_max_money",
+    "transactions": [
+      {
+        "hex": "0300000000010122222222222222222222222222222222222222222222222222222222222222220100000000000000000110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140e87f47a05c8be648a8146e9dcfaddafcd34833afdd16166984fe679114983507cc10c1bfd338ca447c8e254d70c8e60c0f337607157ed5778c69c80f51428db900000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "A lock time on a non-final input cannot be judged without the chain height.",
+    "expect": "ABSOLUTE_LOCKTIME",
+    "name": "signed_absolute_locktime",
+    "transactions": [
+      {
+        "hex": "0300000000010122222222222222222222222222222222222222222222222222222222222222220100000000feffffff0110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c3601407dd97682d819c6c8abf03c4e62d7bb3e9af15f9761f036a46e3b9f8a744581eceb6b1f0838a3febd84f91ef1cd62943f9a5f902bbfd3c0ad35334ed6971c05c900350c00",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "A lock time has no effect when the input is final.",
+    "expect": "ok",
+    "name": "signed_locktime_on_final_input",
+    "transactions": [
+      {
+        "hex": "0300000000010122222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c3601403a69a5ac6f23c94ac7772b7ae766e3a34d0f070c3e5f86098f8121d30fe4c2262a25819f6dba307a904e2ba7f8a4c63e7bda5642deb793307b691a8259e2f18500350c00",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "A BIP-68 relative lock time of 144 blocks.",
+    "expect": "RELATIVE_LOCKTIME",
+    "name": "signed_relative_locktime",
+    "transactions": [
+      {
+        "hex": "0200000000010122222222222222222222222222222222222222222222222222222222222222220100000000900000000110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c3601401dff7ec410ea7d706b17d4dd56fb7af0d53a2652284c1ff0daf640f3450a2977edacf494611dd259b9b1c646fcb548f0c13ee957457d9bfa08174a925b12748100000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "A BIP-68 relative lock time of one 512-second unit.",
+    "expect": "RELATIVE_LOCKTIME",
+    "name": "signed_relative_locktime_time_based",
+    "transactions": [
+      {
+        "hex": "0200000000010122222222222222222222222222222222222222222222222222222222222222220100000000010040000110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36014099a0cc817fe4e64b33ac694c4051012b2f4d865298c5602bf6138119ffb9075dbb3d8393dda346735db7288f716e384e4bd270435f47a3905aff59cffc9cda9c00000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "The disable flag switches BIP-68 off for the input.",
+    "expect": "ok",
+    "name": "signed_relative_locktime_disabled",
+    "transactions": [
+      {
+        "hex": "0200000000010122222222222222222222222222222222222222222222222222222222222222220100000000900000800110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140fbc3249ac8743f60b42157217be4afa53d049b2fcf5050d9c549bb781685349b94d2f5ffad35395f931b854aa8b5f4c454a27ea017ded2672943a180ac1cd9c100000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "BIP-68 does not apply to version 1 transactions.",
+    "expect": "ok",
+    "name": "signed_relative_locktime_version_1",
+    "transactions": [
+      {
+        "hex": "0100000000010122222222222222222222222222222222222222222222222222222222222222220100000000900000000110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c3601406d379ecdeca28cfcf32052b142d596e6306ee50760d0225374defa428b00b6b329d0ed52f3c7d74759cf1d77bd8080945e4c35791278df5887b699476a7eae4600000000",
+        "output_index": 0
+      }
+    ]
+  },
+  {
+    "anchor": {
+      "amount_sat": 10000,
+      "script_pubkey": "51202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c36",
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 1
+    },
+    "comment": "A relative lock time of zero is always satisfied.",
+    "expect": "ok",
+    "name": "signed_relative_locktime_zero",
+    "transactions": [
+      {
+        "hex": "0200000000010122222222222222222222222222222222222222222222222222222222222222220100000000000040000110270000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140519223b86f03f0c554d5ff12f8fbfedf8afa7d799110e0bb90113da3aa4b86b9e671590667f3dd5927ee60ebf348f511163830292b382b2b667651e553c63d1200000000",
+        "output_index": 0
+      }
+    ]
+  }
+]

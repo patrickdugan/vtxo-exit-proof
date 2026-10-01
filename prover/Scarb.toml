@@ -1,0 +1,19 @@
+[package]
+name = "vtxo_exit_proof"
+version = "0.1.0"
+edition = "2024_07"
+
+[cairo]
+enable-gas = false
+
+[dependencies]
+cairo_execute = "2.19.6"
+shinigami_engine = { path = "../../shinigami/packages/engine" }
+shinigami_utils = { path = "../../shinigami/packages/utils" }
+
+[dev-dependencies]
+cairo_test = "2.19.6"
+
+[[target.executable]]
+name = "main"
+function = "vtxo_exit_proof::main"
