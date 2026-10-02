@@ -65,8 +65,9 @@ Two more caveats about the proof system itself:
 | `tools/` | Test generators, a reader for a proof's public claim, and a tampering check. |
 | `vectors/` | bark's six VTXO test vectors as exit chains, eleven validly signed rule-breaking cases, and the Cairo argument files for each. |
 
-The prover depends on a fork of Shinigami (branch `taproot-provable`, commit `1547fab`). Upstream
-Shinigami at `7e8c05d` could not be used as it was:
+The prover depends on [a fork of Shinigami](https://github.com/patrickdugan/shinigami/tree/taproot-provable)
+(branch `taproot-provable`, commit `1547fab`). Upstream Shinigami at `7e8c05d` could not be used
+as it was:
 
 - its signature checks and SHA-256 went through Starknet syscalls, which a standalone proof
   does not cover. The fork adds secp256k1 arithmetic in pure Cairo and uses a pure-Cairo SHA-256;
@@ -86,7 +87,8 @@ swap.
 | `round1` | 2 key path, 1 script path | 3,423,026 | 118 s | 0.3 s | 15.0 MB |
 | `arkoor3` | 4 key path, 1 script path | 5,010,928 | 140 s | 0.3 s | 15.0 MB |
 
-Verification took 0.27 to 0.33 s in all runs but one, which took 1.7 s. The prover filled the
+Verification took 0.27 to 0.33 s in all runs but one, which took 1.7 s. Proving time is not
+stable on this machine: a later run of `board` took 334 s. The prover filled the
 15.5 GB of RAM in every run and was killed without swap, so I do not have a clean memory
 figure. Most steps go to SHA-256, not to the curve arithmetic.
 
@@ -118,12 +120,7 @@ the program hash and the bootloader, and checks that each change is rejected.
 ## Reproducing
 
 Needs Linux or macOS for proving (`scarb prove` is not available on Windows; WSL2 works), Scarb
-2.19.6, Rust, and Python 3. The Shinigami fork must be checked out next to this repository:
-
-```
-shinigami/          branch taproot-provable
-vtxo-exit-proof/
-```
+2.19.6, Rust, and Python 3. Scarb fetches the Shinigami fork at the pinned commit.
 
 ```bash
 scripts/regenerate.sh              # export vectors, regenerate tests and argument files

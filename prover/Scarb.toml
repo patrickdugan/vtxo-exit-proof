@@ -8,8 +8,9 @@ enable-gas = false
 
 [dependencies]
 cairo_execute = "2.19.6"
-shinigami_engine = { path = "../../shinigami/packages/engine" }
-shinigami_utils = { path = "../../shinigami/packages/utils" }
+# Fork of starkware-bitcoin/shinigami, branch taproot-provable.
+shinigami_engine = { git = "https://github.com/patrickdugan/shinigami.git", rev = "1547fab25c6763778decfb95f61f86b614535341" }
+shinigami_utils = { git = "https://github.com/patrickdugan/shinigami.git", rev = "1547fab25c6763778decfb95f61f86b614535341" }
 
 [dev-dependencies]
 cairo_test = "2.19.6"
