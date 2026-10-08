@@ -151,7 +151,8 @@ python3 ../tools/read_proof.py proof.json \
   the compiled executable the way the bootloader does (`compute_program_hash_chain` in
   proving-utils, Blake2s mode): for this source, the Shinigami commit above and Scarb 2.19.6 it
   is `0x4f57fcf7291f51140672bbefbaf92a509df7caecef6effab0e99bf24bf9c8b4`, the value in the
-  proofs.
+  proofs. CI rebuilds the prover from source on a GitHub runner and gets the same hash, so the
+  build is reproducible across machines.
 - **Statement.** The anchor and VTXO you care about. Then check the anchor on chain.
 
 `tools/tamper_proof.py proof.json` changes a proof in fifteen places, including the statement,
