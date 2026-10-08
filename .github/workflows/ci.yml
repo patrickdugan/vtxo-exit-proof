@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: software-mansion/setup-scarb@v1
+        with:
+          scarb-version: "2.19.6"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Generated vectors and tests are up to date
+        run: |
+          scripts/regenerate.sh
+          git diff --exit-code
+
+      - name: Prover tests
+        working-directory: prover
+        run: scarb test
+
+      - name: Program hash matches the published proofs
+        run: scripts/check-program-hash.sh
+
+      # Proving needs about 16 GB of memory, more than a standard runner offers reliably, so
+      # proofs are made and checked locally with scripts/prove.sh.

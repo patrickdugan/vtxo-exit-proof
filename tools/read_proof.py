@@ -4,10 +4,16 @@
 `scarb verify` only says that the proof is valid for the claim stored inside it. This tool
 prints that claim, and optionally checks it against what the verifier expects:
 
-    read_proof.py proof.json [--chain chain.json] [--program-hash 0x...] [--bootloader sha256]
+    read_proof.py proof.json [--chain chain.json] [--program-hash 0x...]
+                             [--bootloader sha256 | --bootloader-program compiled.json]
 
 A proof is only meaningful if all three match: the bootloader is the known one, the program hash
 is that of the exit-chain program, and the statement names the anchor and VTXO you care about.
+
+- The bootloader can be compared with a compiled bootloader published by StarkWare, such as
+  `simple_bootloader_compiled.json` in starkware-libs/proving-utils.
+- The expected program hash comes from the compiled exit-chain program:
+  `tools/program-hash <main.executable.json> blake`.
 """
 import argparse
 import hashlib
@@ -51,6 +57,20 @@ class Reader:
         }
 
 
+FIELD_PRIME = 2**251 + 17 * 2**192 + 1
+
+
+def proof_program(path):
+    """The bootloader's bytecode from a proof's public memory, as field elements in order."""
+    program = json.load(open(path))["claim"]["public_data"]["public_memory"]["program"]
+    return [felt(limbs) for _, limbs in program]
+
+
+def compiled_program(path):
+    """The bytecode of a compiled Cairo 0 program, as field elements."""
+    return [int(value, 16) % FIELD_PRIME for value in json.load(open(path))["data"]]
+
+
 def read_claim(path):
     proof = json.load(open(path))
     memory = proof["claim"]["public_data"]["public_memory"]
@@ -81,6 +101,8 @@ def main():
     parser.add_argument("--name", help="pick this entry when the chain file holds a list")
     parser.add_argument("--program-hash", help="expected program hash")
     parser.add_argument("--bootloader", help="expected sha256 of the bootloader program")
+    parser.add_argument("--bootloader-program",
+                        help="compiled bootloader JSON; the proof's bootloader must be identical")
     args = parser.parse_args()
 
     claim = read_claim(args.proof)
@@ -91,6 +113,8 @@ def main():
         failures.append("program hash differs from the expected one")
     if args.bootloader and args.bootloader.lower() != claim["bootloader_sha256"]:
         failures.append("bootloader differs from the expected one")
+    if args.bootloader_program and proof_program(args.proof) != compiled_program(args.bootloader_program):
+        failures.append("bootloader differs from the compiled bootloader given")
     if args.chain:
         chain = json.load(open(args.chain))
         if isinstance(chain, list):
@@ -106,7 +130,7 @@ def main():
         print("MISMATCH:", failure, file=sys.stderr)
     if failures:
         sys.exit(1)
-    if args.program_hash or args.bootloader or args.chain:
+    if args.program_hash or args.bootloader or args.bootloader_program or args.chain:
         print("claim matches what was expected", file=sys.stderr)
 
 

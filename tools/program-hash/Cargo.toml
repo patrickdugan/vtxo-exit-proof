@@ -1,0 +1,13 @@
+[package]
+name = "program-hash"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Computes the bootloader program hash of a Scarb executable, as it appears in a Stwo proof's public output"
+publish = false
+
+[dependencies]
+serde_json = "1"
+# The versions used by starkware-libs/proving-utils for the bootloader's program hash.
+starknet-crypto = "=0.8.1"
+starknet-types-core = { version = "=0.2.4", features = ["hash"] }
