@@ -158,6 +158,61 @@ python3 ../tools/read_proof.py proof.json \
 `tools/tamper_proof.py proof.json` changes a proof in fifteen places, including the statement,
 the program hash and the bootloader, and checks that each change is rejected.
 
+## Confirmed exit
+
+`tools/confirmed_exit.py` composes an exit proof's claim with an
+[M16](https://github.com/patrickdugan/zk-rusto-no-bitcoino/tree/main/integrations/bitvm3-nova/m13/fixtures)
+payment statement (nova-bitvm3, an SP1 guest whose wrapped proof says a Bitcoin output exists in a
+block with k confirmations on a header chain proven from genesis). It accepts a VTXO only if the
+M16 statement is about that VTXO's own output.
+
+```bash
+python3 tools/confirmed_exit.py --proof proofs/board.proof.json     --wrap m16-wrap-blake3-v2.bin --statement m16-statement.json --public m16-public.bin     --min-confirmations 6 [--anchor-wrap ... --anchor-statement ... --anchor-public ...]
+```
+
+It accepts only if all of these hold:
+
+- the wrap verifies (`m13-verify verify-v2`; `--skip-wrap-verify` skips this for offline tests);
+- the public bytes hash to the statement's `committed_values_sha256`;
+- the program key, the magic `NHC1`, k = 1, SHA-256 of z0 and the Nova key digest equal the pins in
+  the tool (M16 program key `dfc68a5d...fcb60`, mainnet z0 digest `b6eeaf96...f045`, k=1 Nova key
+  digest `6aa50d09...da1d`);
+- the PAY1 record's txid, vout, value and SHA-256 of the script equal the VTXO's;
+- its confirmations are at least `--min-confirmations`.
+
+With an anchor statement it also shows that the anchor outpoint exists and is confirmed.
+
+It does not show:
+
+- **That the output is unspent.** M16 proves existence and depth, not absence of a spend. This
+  holds for the anchor too, and for the VTXO's competing spends (forfeit, out-of-round transfer,
+  server sweep), which the exit proof already lists as out of scope.
+- **That the chain is the heaviest.** The M16 statement proves a valid proof-of-work chain from
+  genesis and carries no chainwork floor; a verifier who needs one must take it from a source it
+  trusts.
+- Anything about the Stwo proof itself: run `read_proof.py` on it as before.
+
+### What was run
+
+- `python3 tools/test_confirmed_exit.py`, 19 tests. 17 are offline and run in CI: PAY1 records
+  built from the claims of bark's six vectors around the real mainnet chain statement
+  (`tools/fixtures`); acceptance for all six VTXOs and anchors, at the confirmation threshold; one
+  refusal each for txid, vout, value, script (changed bytes and changed length), confirmations,
+  z0, magic, k, Nova key, program key, public bytes that do not match the committed hash, wrong
+  length, and an incomplete statement; and an anchor claim refused as a VTXO claim.
+- The 2 local tests need the real mainnet fixtures (`M16_FIXTURES` names the directory) and the
+  `m13-verify` build in WSL. Run on 2026-11-11, both passed: the real mainnet wrap
+  (statement `cae6068f...c869`, block 975,067, 6 confirmations, 940,000 sat, txid `a652ab0c...0045`)
+  verifies and its public bytes hash to the statement, and it is refused for all six bark VTXOs
+  and all six anchors with a txid mismatch; the claims of the `board`, `round1` and `arkoor3`
+  proofs are refused the same way. The bark vectors are not on any real chain, so no real exit proof
+  can be accepted against a real M16 proof yet; acceptance is tested on constructed PAY1 records
+  only.
+- Not measured: a comparison of this composition (one Stwo proof plus one M16 proof, checked side
+  by side) against recursing the Stwo verifier inside SP1. Measuring it needs a Stwo verifier
+  guest for SP1 and a proving run on a GPU or large-memory machine, which were not built or run
+  here.
+
 ## Reproducing
 
 Needs Linux or macOS for proving (`scarb prove` is not available on Windows; WSL2 works), Scarb

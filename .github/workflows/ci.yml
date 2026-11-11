@@ -25,6 +25,9 @@ jobs:
         working-directory: prover
         run: scarb test
 
+      - name: Confirmed-exit tests (offline)
+        run: python3 tools/test_confirmed_exit.py -v
+
       - name: Program hash matches the published proofs
         run: scripts/check-program-hash.sh
 
