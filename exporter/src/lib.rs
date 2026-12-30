@@ -90,8 +90,11 @@ impl ExitChain {
 		if !vtxo.has_all_witnesses() {
 			return Err(ExportError::MissingWitness);
 		}
-		// `validate` has checked that the anchor's vout is in range.
-		let anchor_txout = &anchor_tx.output[anchor_point.vout as usize];
+		// `validate` checks that the anchor's vout is in range; guard defensively against panics.
+		let anchor_txout = anchor_tx
+			.output
+			.get(anchor_point.vout as usize)
+			.ok_or(ExportError::BrokenLink { index: 0 })?;
 
 		let mut transactions = Vec::new();
 		let mut prev_point = anchor_point;
@@ -115,7 +118,7 @@ impl ExitChain {
 			transactions.push(ExitTransaction { hex: serialize_hex(&item.tx), output_index });
 		}
 
-		if prev_point != vtxo.point() || prev_txout != vtxo.txout() {
+		if transactions.is_empty() || prev_point != vtxo.point() || prev_txout != vtxo.txout() {
 			return Err(ExportError::WrongFinalOutput);
 		}
 
@@ -124,5 +127,21 @@ impl ExitChain {
 			transactions,
 			vtxo: Output::new(prev_point, &prev_txout),
 		})
+	}
+}
+
+#[cfg(all(test, feature = "bark-vectors"))]
+mod tests {
+	use super::*;
+	use ark::test_util::VTXO_VECTORS;
+
+	#[test]
+	fn exports_bark_vectors_and_rejects_wrong_anchor_tx() {
+		let v = &*VTXO_VECTORS;
+		let chain = ExitChain::from_vtxo(&v.board_vtxo, &v.anchor_tx).expect("valid board export");
+		assert!(!chain.transactions.is_empty());
+
+		let err = ExitChain::from_vtxo(&v.board_vtxo, &v.round_tx).unwrap_err();
+		assert!(matches!(err, ExportError::AnchorMismatch { .. }));
 	}
 }
